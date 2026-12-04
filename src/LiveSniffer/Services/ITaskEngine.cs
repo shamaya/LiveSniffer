@@ -16,6 +16,9 @@ public interface ITaskEngine
 
     Task<MediaTask> StartRecordingAsync(StreamItem item, CancellationToken cancellationToken = default);
 
+    /// <summary>把录完的 flv 转为 mp4：先无损转封装，失败自动重编码；原 flv 保留。</summary>
+    Task TranscodeToMp4Async(MediaTask task, CancellationToken cancellationToken = default);
+
     Task StopAsync(MediaTask task);
     Task StopAllAsync();
 }

@@ -339,6 +339,27 @@ public partial class MainViewModel : ViewModelBase
         Status = $"已停止：{task.OutputFileName}";
     }
 
+    /// <summary>把录完的 flv 转成 mp4（原 flv 保留）。</summary>
+    [RelayCommand]
+    private async Task TranscodeTaskAsync(MediaTask? task)
+    {
+        if (task == null) return;
+
+        if (_locator.Find() == null && await ShowFfmpegDialogAsync() == null)
+        {
+            Status = "已取消转码：未指定 ffmpeg";
+            return;
+        }
+
+        try
+        {
+            Status = $"转码中：{task.OutputFileName}";
+            await _engine.TranscodeToMp4Async(task);
+            Status = $"已生成 MP4：{Path.GetFileName(task.TranscodedPath)}";
+        }
+        catch (Exception ex) { Log.Error(ex, "转码失败"); Status = "转码失败：" + ex.Message; }
+    }
+
     [RelayCommand]
     private async Task PlayStreamAsync(StreamItem? item)
     {

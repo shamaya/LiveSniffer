@@ -12,8 +12,8 @@
     <Product>直播神探</Product>
     <AssemblyTitle>直播神探 LiveSniffer</AssemblyTitle>
     <Company>LiveSniffer</Company>
-    <Version>1.0.0</Version>
-    <FileVersion>1.0.0.0</FileVersion>
+    <Version>1.0.2</Version>
+    <FileVersion>1.0.2.0</FileVersion>
     <ApplicationIcon>Assets\livesniffer.ico</ApplicationIcon>
     <!-- M.E.DI 11.0 等包对 net8 给出“未测试”提示，仅警告不影响运行；开发用 SDK 11 构建 -->
     <SuppressTfmSupportBuildWarnings>true</SuppressTfmSupportBuildWarnings>

@@ -34,6 +34,9 @@ public sealed class FfmpegTask
 
     public MediaTask Task => _task;
 
+    /// <summary>是否因断流被看门狗自动停止（用于上层判断是否自动重连）。</summary>
+    public bool StoppedByStreamLoss => _autoStopReason != null;
+
     /// <summary>进度/状态变化时触发（可能在后台线程）。</summary>
     public event Action? Updated;
 

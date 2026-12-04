@@ -140,13 +140,18 @@
                                 </DataTemplate>
                             </DataGridTemplateColumn.CellTemplate>
                         </DataGridTemplateColumn>
-                        <DataGridTemplateColumn Header="操作" Width="135" MinWidth="135">
+                        <DataGridTemplateColumn Header="操作" Width="200" MinWidth="200">
                             <DataGridTemplateColumn.CellTemplate>
                                 <DataTemplate>
                                     <StackPanel Orientation="Horizontal" Spacing="2">
                                         <Button Content="停止" Padding="8,2" MinWidth="52"
                                                 IsEnabled="{Binding IsActive}"
                                                 Command="{Binding #Root.DataContext.StopTaskCommand}"
+                                                CommandParameter="{Binding}"/>
+                                        <Button Content="转MP4" Padding="8,2" MinWidth="58"
+                                                IsEnabled="{Binding CanTranscode}"
+                                                ToolTip.Tip="先无损转封装，失败自动重新编码；原 flv 保留"
+                                                Command="{Binding #Root.DataContext.TranscodeTaskCommand}"
                                                 CommandParameter="{Binding}"/>
                                         <Button Content="目录" Padding="8,2" MinWidth="52"
                                                 Command="{Binding #Root.DataContext.OpenFolderCommand}"

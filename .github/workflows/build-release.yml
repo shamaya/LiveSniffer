@@ -87,12 +87,30 @@ jobs:
     if: startsWith(github.ref, 'refs/tags/v')
     runs-on: ubuntu-latest
     steps:
+      - uses: actions/checkout@v7
+
+      - name: 查找版本说明
+        id: notes
+        run: |
+          f=".github/release-notes/${GITHUB_REF_NAME}.md"
+          if [ -f "$f" ]; then echo "body_path=$f" >> "$GITHUB_OUTPUT"; fi
+
       - uses: actions/download-artifact@v8
         with:
           path: artifacts
           merge-multiple: true
 
-      - uses: softprops/action-gh-release@v3
+      - name: 创建 Release（使用自定义说明）
+        if: steps.notes.outputs.body_path != ''
+        uses: softprops/action-gh-release@v3
+        with:
+          files: artifacts/*
+          body_path: ${{ steps.notes.outputs.body_path }}
+          prerelease: ${{ contains(github.ref_name, '-') }}
+
+      - name: 创建 Release（自动生成说明）
+        if: steps.notes.outputs.body_path == ''
+        uses: softprops/action-gh-release@v3
         with:
           files: artifacts/*
           generate_release_notes: true
