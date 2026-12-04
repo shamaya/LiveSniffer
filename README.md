@@ -57,6 +57,17 @@ sudo apt -f install     # 如提示缺依赖
 
 deb 安装后会自动为程序添加 `cap_net_raw` 权限（普通用户可抓包），并在应用菜单创建「直播神探」。
 
+## 自动构建与发布（GitHub Actions）
+
+推送代码到 `main` 或提交 PR 时，Actions 会自动构建 Windows 压缩包（内置 ffmpeg）与 Linux deb，产物在对应工作流页面的 Artifacts 中下载。
+
+推送版本标签会自动创建 GitHub Release 并附上两个安装包：
+
+```bash
+git tag v1.0.0
+git push origin v1.0.0
+```
+
 ## 使用流程
 
 1. 点击「开始抓取」，再点击「系统代理」开关（首次会请求信任根证书）

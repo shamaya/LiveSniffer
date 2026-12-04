@@ -1,0 +1,99 @@
+name: 构建与发布
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    name: Windows (win-x64)
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # Avalonia 12 的 XAML 源生成器依赖 Roslyn 4.14，必须用 .NET SDK 11 构建
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 11.0.x
+
+      - name: 发布自包含程序
+        run: >
+          dotnet publish src/LiveSniffer/LiveSniffer.csproj -c Release -r win-x64
+          --self-contained true -o dist/LiveSniffer-win-x64 --nologo
+
+      - name: 随包附带 ffmpeg
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          Invoke-WebRequest -Uri "https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-essentials.zip" -OutFile ffmpeg.zip
+          Expand-Archive ffmpeg.zip -DestinationPath ffmpeg-dist -Force
+          $tools = "dist/LiveSniffer-win-x64/tools"
+          New-Item -ItemType Directory -Force -Path $tools | Out-Null
+          Get-ChildItem ffmpeg-dist -Recurse -Include ffmpeg.exe, ffplay.exe |
+            Select-Object -First 2 |
+            ForEach-Object { Copy-Item $_.FullName $tools }
+
+      - name: 打包 zip
+        shell: pwsh
+        run: |
+          $version = "${{ github.ref_name }}".TrimStart('v')
+          if ("${{ github.ref_type }}" -ne 'tag') { $version = "dev-${{ github.sha }}".Substring(0, 12) }
+          Push-Location dist
+          7z a -tzip "LiveSniffer-$version-win-x64.zip" "LiveSniffer-win-x64" | Out-Null
+          Pop-Location
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows-x64
+          path: dist/*-win-x64.zip
+          if-no-files-found: error
+
+  linux:
+    name: Linux (linux-x64, deb)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 11.0.x
+
+      - name: 发布自包含程序
+        run: >
+          dotnet publish src/LiveSniffer/LiveSniffer.csproj -c Release -r linux-x64
+          --self-contained true -o dist/LiveSniffer-linux-x64 --nologo
+
+      - name: 打包 deb
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          if [ "$GITHUB_REF_TYPE" != "tag" ]; then VERSION="0.0.0"; fi
+          bash 打包deb.sh "$VERSION"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-deb
+          path: dist/livesniffer_*_amd64.deb
+          if-no-files-found: error
+
+  release:
+    name: 发布 Release
+    needs: [windows, linux]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: artifacts/*
+          generate_release_notes: true
+          prerelease: ${{ contains(github.ref_name, '-') }}
