@@ -1,0 +1,28 @@
+# 构建产物
+[Bb]in/
+[Oo]bj/
+dist/
+*.user
+*.suo
+.vs/
+.idea/
+.vscode/
+
+# 运行产物
+download/
+downloads/
+*.flv
+*.mp4
+*.log
+logs/
+*.pfx
+
+# 临时文件
+*.tmp
+.tmp/
+.screenshots/
+
+# 系统文件
+.DS_Store
+Thumbs.db
+desktop.ini

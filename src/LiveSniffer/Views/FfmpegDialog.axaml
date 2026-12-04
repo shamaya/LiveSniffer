@@ -1,0 +1,30 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="LiveSniffer.Views.FfmpegDialog"
+        Title="未找到 ffmpeg"
+        Width="520" SizeToContent="Height"
+        WindowStartupLocation="CenterOwner"
+        CanResize="False">
+    <StackPanel Margin="16" Spacing="10">
+        <TextBlock Text="录制需要 ffmpeg，但程序没有找到它。" FontWeight="SemiBold"/>
+        <TextBlock TextWrapping="Wrap" FontSize="12"
+                   Text="程序会依次查找：设置里记住的路径 → 程序目录 tools\ → 系统 PATH → WinGet 安装目录 → 常见安装位置。"/>
+
+        <Border BorderBrush="#33888888" BorderThickness="1" CornerRadius="4" Padding="10">
+            <StackPanel Spacing="4">
+                <TextBlock x:Name="HintText" TextWrapping="Wrap" FontSize="12"
+                           Text="可以点「自动搜索」再试一次，或手动选择 ffmpeg.exe。选择后会记住，下次不再询问。"/>
+            </StackPanel>
+        </Border>
+
+        <StackPanel Orientation="Horizontal" Spacing="8">
+            <Button Content="自动搜索" Click="OnAutoSearch"/>
+            <Button Content="浏览选择 ffmpeg.exe…" Click="OnBrowse" IsDefault="True"/>
+            <Button Content="打开下载页" Click="OnDownload"/>
+        </StackPanel>
+
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+            <Button Content="取消录制" Click="OnCancel"/>
+        </StackPanel>
+    </StackPanel>
+</Window>

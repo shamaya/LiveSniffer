@@ -1,0 +1,164 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:vm="using:LiveSniffer.ViewModels"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        mc:Ignorable="d" d:DesignWidth="1080" d:DesignHeight="640"
+        x:Name="Root"
+        x:Class="LiveSniffer.Views.MainWindow"
+        x:DataType="vm:MainViewModel"
+        Icon="/Assets/livesniffer.ico"
+        Width="1180" Height="700" MinWidth="920" MinHeight="520"
+        Title="直播神探 - LiveSniffer">
+
+    <Design.DataContext>
+        <vm:MainViewModel />
+    </Design.DataContext>
+
+    <DockPanel>
+        <!-- 顶部工具栏 -->
+        <StackPanel Orientation="Horizontal" DockPanel.Dock="Top" Margin="0" Spacing="2">
+            <Button Content="{Binding SniffButtonText}" Command="{Binding ToggleSniffCommand}" Margin="2"/>
+            <Button Content="{Binding ProxyButtonText}" Command="{Binding ToggleSystemProxyCommand}" Margin="2"/>
+            <CheckBox Content="抓取后自动下载" IsChecked="{Binding AutoDownload}" VerticalAlignment="Center" Margin="6,0"/>
+            <Separator/>
+            <Button Content="安装证书" Command="{Binding InstallCertificateCommand}" Margin="2"/>
+            <Button Content="清空列表" Command="{Binding ClearListCommand}" Margin="2"/>
+            <Button Content="打开下载目录" Command="{Binding OpenDownloadFolderCommand}" Margin="2"/>
+            <Separator/>
+            <Button Content="手机抓取…" Command="{Binding ShowMobileDialogCommand}" Margin="2"/>
+        </StackPanel>
+
+        <!-- 抓包工具栏（网卡抓 RTMP 1935 推流/播放地址） -->
+        <StackPanel Orientation="Horizontal" DockPanel.Dock="Top" Margin="0" Spacing="2"
+                    Background="{DynamicResource SystemControlBackgroundAltHighBrush}">
+            <TextBlock Text="网卡：" VerticalAlignment="Center" Margin="4,0,2,0"/>
+            <ComboBox ItemsSource="{Binding Devices}" SelectedItem="{Binding SelectedDevice}"
+                      DisplayMemberBinding="{Binding Description}"
+                      Width="340" Margin="2"/>
+            <Button Content="刷新" Command="{Binding RefreshDevicesCommand}" Margin="2"/>
+            <Button Content="安装 Npcap" Command="{Binding InstallNpcapCommand}" Margin="2"
+                    IsVisible="{Binding NoPcapDevices}"/>
+            <Button Content="{Binding PcapButtonText}" Command="{Binding TogglePcapCommand}" Margin="2"/>
+            <TextBlock Text="（监听 1935 端口，自动识别 RTMP 推流 / 播放地址）"
+                       VerticalAlignment="Center" Margin="8,0,0,0" Opacity="0.6"/>
+        </StackPanel>
+
+        <!-- 底部状态栏 -->
+        <Border DockPanel.Dock="Bottom" Background="{DynamicResource SystemControlBackgroundAltHighBrush}"
+                Padding="8,4">
+            <TextBlock Text="{Binding Status}"/>
+        </Border>
+
+        <!-- 底部：视频流信息面板 -->
+        <Border DockPanel.Dock="Bottom" Background="{DynamicResource SystemControlBackgroundAltHighBrush}" Padding="4">
+            <Grid ColumnDefinitions="Auto,*,Auto,*,Auto" RowDefinitions="Auto">
+                <TextBlock Grid.Column="0" Text="视频地址：" VerticalAlignment="Center" Margin="0,0,4,0"/>
+                <TextBox Grid.Column="1" Text="{Binding VideoUrl}" PlaceholderText="粘贴流地址后点添加"/>
+                <TextBlock Grid.Column="2" Text="名称：" VerticalAlignment="Center" Margin="8,0,4,0"/>
+                <TextBox Grid.Column="3" Text="{Binding SelectedStreamTitle, Mode=TwoWay}"
+                         IsEnabled="{Binding HasSelectedStream}"
+                         PlaceholderText="选中列表行后可修改名称"/>
+                <StackPanel Grid.Column="4" Orientation="Horizontal" Spacing="4" Margin="8,0,0,0">
+                    <Button Content="添加" Command="{Binding AddManualCommand}"/>
+                    <Button Content="播放" Command="{Binding PlayStreamCommand}" CommandParameter="{Binding SelectedStream}"/>
+                    <Button Content="录制" Command="{Binding RecordSelectedCommand}"/>
+                </StackPanel>
+            </Grid>
+        </Border>
+
+        <!-- 主区：标签页 -->
+        <TabControl>
+            <!-- 标签 1：视频列表 -->
+            <TabItem Header="视频列表">
+                <DataGrid ItemsSource="{Binding Streams}"
+                          SelectedItem="{Binding SelectedStream}"
+                          AutoGenerateColumns="False" IsReadOnly="True"
+                          GridLinesVisibility="Horizontal" Margin="4"
+                          HorizontalScrollBarVisibility="Auto">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="地址" Binding="{Binding Url}" Width="4*" MinWidth="260"/>
+                        <DataGridTemplateColumn Header="名称" Width="2*" MinWidth="160">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBox Text="{Binding Title, Mode=TwoWay}"
+                                             Background="Transparent" BorderThickness="0"
+                                             Padding="4,0" VerticalAlignment="Center"/>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTextColumn Header="类型" Binding="{Binding Type}" Width="75"/>
+                        <DataGridTextColumn Header="发现时间" Binding="{Binding AddedAt, StringFormat='HH:mm:ss'}" Width="100"/>
+                        <DataGridTemplateColumn Header="操作" Width="185" MinWidth="185">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal" Spacing="2">
+                                        <Button Content="录制" Padding="8,2" MinWidth="52"
+                                                Command="{Binding #Root.DataContext.RecordStreamCommand}"
+                                                CommandParameter="{Binding}"/>
+                                        <Button Content="播放" Padding="8,2" MinWidth="52"
+                                                Command="{Binding #Root.DataContext.PlayStreamCommand}"
+                                                CommandParameter="{Binding}"/>
+                                        <Button Content="复制" Padding="8,2" MinWidth="52"
+                                                Command="{Binding #Root.DataContext.CopyUrlCommand}"
+                                                CommandParameter="{Binding}"/>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
+            </TabItem>
+
+            <!-- 标签 2：任务列表（录制） -->
+            <TabItem Header="任务列表">
+                <DataGrid ItemsSource="{Binding Tasks}"
+                          SelectedItem="{Binding SelectedTask}"
+                          AutoGenerateColumns="False" IsReadOnly="True"
+                          GridLinesVisibility="Horizontal" Margin="4"
+                          HorizontalScrollBarVisibility="Auto">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="标题" Binding="{Binding Title}" Width="2*" MinWidth="140"/>
+                        <DataGridTextColumn Header="源格式" Binding="{Binding Type}" Width="92"/>
+                        <DataGridTemplateColumn Header="状态" Width="80">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding StatusText}" VerticalAlignment="Center"
+                                               ToolTip.Tip="{Binding Error}"/>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTextColumn Header="已录时长" Binding="{Binding ProgressText}" Width="105"/>
+                        <DataGridTextColumn Header="速度" Binding="{Binding Speed}" Width="70"/>
+                        <DataGridTextColumn Header="码率" Binding="{Binding Bitrate}" Width="118"/>
+                        <DataGridTextColumn Header="大小" Binding="{Binding FileSizeText}" Width="85"/>
+                        <DataGridTemplateColumn Header="文件名" Width="3*" MinWidth="220">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <TextBlock Text="{Binding OutputFileName}" ToolTip.Tip="{Binding OutputPath}"
+                                               VerticalAlignment="Center" TextTrimming="CharacterEllipsis"/>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                        <DataGridTemplateColumn Header="操作" Width="135" MinWidth="135">
+                            <DataGridTemplateColumn.CellTemplate>
+                                <DataTemplate>
+                                    <StackPanel Orientation="Horizontal" Spacing="2">
+                                        <Button Content="停止" Padding="8,2" MinWidth="52"
+                                                IsEnabled="{Binding IsActive}"
+                                                Command="{Binding #Root.DataContext.StopTaskCommand}"
+                                                CommandParameter="{Binding}"/>
+                                        <Button Content="目录" Padding="8,2" MinWidth="52"
+                                                Command="{Binding #Root.DataContext.OpenFolderCommand}"
+                                                CommandParameter="{Binding}"/>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </DataGridTemplateColumn.CellTemplate>
+                        </DataGridTemplateColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
+            </TabItem>
+        </TabControl>
+    </DockPanel>
+
+</Window>

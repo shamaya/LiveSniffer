@@ -1,0 +1,40 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="LiveSniffer.Views.MobileDialog"
+        Title="手机抓取"
+        Width="560" SizeToContent="Height"
+        WindowStartupLocation="CenterOwner"
+        CanResize="False">
+    <StackPanel Margin="16" Spacing="8">
+        <TextBlock Text="让手机与电脑连接同一个 WiFi，然后把手机的 WiFi 代理设为下面地址：" TextWrapping="Wrap"/>
+
+        <Border BorderBrush="#33888888" BorderThickness="1" CornerRadius="4" Padding="10">
+            <StackPanel Spacing="4">
+                <TextBlock Text="代理服务器地址（端口固定 8888）：" FontWeight="SemiBold"/>
+                <TextBox x:Name="AddressBox" IsReadOnly="True" FontFamily="Consolas" FontSize="15"/>
+                <TextBlock x:Name="MoreAddressHint" Foreground="#888888" FontSize="11" TextWrapping="Wrap"/>
+            </StackPanel>
+        </Border>
+
+        <TextBlock Text="步骤：" FontWeight="SemiBold" Margin="0,4,0,0"/>
+        <TextBlock TextWrapping="Wrap" FontSize="12"
+                   Text="1) 手机 WiFi 设置 → 代理 → 手动，填入上面的 IP 与端口 8888&#10;2) 安装下方根证书并信任：Android 在「设置→安全→加密与凭据→安装证书」，iOS 还需到「设置→通用→关于本机→证书信任设置」手动开启&#10;3) 保持电脑端「开始抓取」开启，然后用手机打开目标 App&#10;4) 抓到的流会出现在电脑端「视频列表」"/>
+        <TextBlock Text="注意：Windows 首次会弹防火墙提示，请允许本程序访问专用/公用网络；否则手机连不上 8888 端口。"
+                   Foreground="#B06000" FontSize="11" TextWrapping="Wrap"/>
+
+        <Border BorderBrush="#33888888" BorderThickness="1" CornerRadius="4" Padding="10" Margin="0,4,0,0">
+            <StackPanel Spacing="4">
+                <TextBlock Text="根证书：" FontWeight="SemiBold"/>
+                <TextBox x:Name="CertBox" IsReadOnly="True" FontSize="11" TextWrapping="Wrap"/>
+                <StackPanel Orientation="Horizontal" Spacing="8">
+                    <Button x:Name="OpenCertBtn" Content="打开证书目录" Click="OnOpenCertDir"/>
+                    <Button x:Name="CopyPathBtn" Content="复制证书路径" Click="OnCopyPath"/>
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Spacing="8" Margin="0,6,0,0">
+            <Button Content="关闭" IsDefault="True" Click="OnClose"/>
+        </StackPanel>
+    </StackPanel>
+</Window>
