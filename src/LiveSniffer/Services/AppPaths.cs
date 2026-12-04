@@ -7,6 +7,7 @@ public class AppPaths : IAppPaths
 {
     public string AppDataDir { get; }
     public string CertDir { get; }
+    public string RootPfxPath { get; }
     public string RootCertPath { get; }
     public string LogDir { get; }
     public string DownloadDir { get; }
@@ -18,6 +19,7 @@ public class AppPaths : IAppPaths
             "LiveSniffer");
         AppDataDir = baseDir;
         CertDir = Path.Combine(baseDir, "certs");
+        RootPfxPath = Path.Combine(CertDir, "rootCert.pfx");
         RootCertPath = Path.Combine(CertDir, "live-sniffer-ca.cer");
         LogDir = Path.Combine(baseDir, "logs");
 

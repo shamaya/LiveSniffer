@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Net;
 using System.Security.Cryptography.X509Certificates;
 using System.Threading.Tasks;
@@ -18,6 +19,7 @@ namespace LiveSniffer.Services;
 public class ProxySnifferService : ISnifferService, IDisposable
 {
     private readonly IStreamRecognizer _recognizer;
+    private readonly IAppPaths _paths;
     private readonly ProxyServer _proxy = new();
     private ExplicitProxyEndPoint? _endPoint;
 
@@ -25,17 +27,17 @@ public class ProxySnifferService : ISnifferService, IDisposable
     public bool IsRunning { get; private set; }
     public event Action<StreamItem>? StreamFound;
 
-    public ProxySnifferService(IStreamRecognizer recognizer)
+    public ProxySnifferService(IStreamRecognizer recognizer, IAppPaths paths)
     {
         _recognizer = recognizer;
+        _paths = paths;
     }
 
     public void Start()
     {
         if (IsRunning) return;
 
-        // 生成/加载根证书（首次运行会在用户目录生成；后续复用）
-        _proxy.CertificateManager.EnsureRootCertificate();
+        PrepareRootCertificate();
 
         _endPoint = new ExplicitProxyEndPoint(IPAddress.Any, Port, decryptSsl: true);
         _proxy.AddEndPoint(_endPoint);
@@ -43,6 +45,64 @@ public class ProxySnifferService : ISnifferService, IDisposable
         _proxy.Start();
         IsRunning = true;
         Log.Information("代理嗅探已启动，监听 0.0.0.0:{Port}", Port);
+    }
+
+    /// <summary>
+    /// 根证书统一放在应用数据目录的 certs 下：私钥不落在程序目录，避免被打包分发；
+    /// 首次生成后复用，并自动导出 .cer 供安装到系统/手机。
+    /// </summary>
+    private void PrepareRootCertificate()
+    {
+        try
+        {
+            Directory.CreateDirectory(_paths.CertDir);
+            MigrateLegacyPfx();
+            _proxy.CertificateManager.PfxFilePath = _paths.RootPfxPath;
+            _proxy.CertificateManager.EnsureRootCertificate();
+            RestrictPfxPermission();
+
+            var cert = _proxy.CertificateManager.RootCertificate;
+            if (cert != null)
+            {
+                File.WriteAllBytes(_paths.RootCertPath, cert.Export(X509ContentType.Cert));
+                Log.Information("根证书: {Pfx}，已导出 {Cer}", _paths.RootPfxPath, _paths.RootCertPath);
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Error(ex, "准备根证书失败");
+            throw;
+        }
+    }
+
+    /// <summary>旧版本把 rootCert.pfx 生成在程序目录，迁移过来以复用已安装的根证书（否则已信任的证书会失效）。</summary>
+    private void MigrateLegacyPfx()
+    {
+        if (File.Exists(_paths.RootPfxPath)) return;
+        foreach (var dir in new[] { Environment.CurrentDirectory, AppContext.BaseDirectory })
+        {
+            var legacy = Path.Combine(dir, "rootCert.pfx");
+            if (!File.Exists(legacy)) continue;
+            try
+            {
+                File.Move(legacy, _paths.RootPfxPath);
+                Log.Information("已迁移旧版根证书: {From} -> {To}", legacy, _paths.RootPfxPath);
+            }
+            catch (Exception ex) { Log.Warning(ex, "迁移旧版根证书失败: {Path}", legacy); }
+            return;
+        }
+    }
+
+    /// <summary>pfx 含私钥，Linux/macOS 下收紧为仅当前用户可读写。</summary>
+    private void RestrictPfxPermission()
+    {
+        if (OperatingSystem.IsWindows() || !File.Exists(_paths.RootPfxPath)) return;
+        try
+        {
+            File.SetUnixFileMode(_paths.RootPfxPath,
+                UnixFileMode.UserRead | UnixFileMode.UserWrite);
+        }
+        catch (Exception ex) { Log.Warning(ex, "设置根证书私钥权限失败"); }
     }
 
     public void Stop()

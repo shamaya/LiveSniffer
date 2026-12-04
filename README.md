@@ -72,6 +72,8 @@ deb 安装后会自动为程序添加 `cap_net_raw` 权限（普通用户可抓�
 - 均可用环境变量 `LIVESNIFFER_DOWNLOAD_DIR` 覆盖
 
 配置文件与日志位于 `%AppData%\LiveSniffer`（Linux 为 `~/.config/LiveSniffer`）。
+根证书存放在该目录下的 `certs\`：`rootCert.pfx` 为私钥文件（Linux 权限 600，不要外传），
+`live-sniffer-ca.cer` 为可导入系统/手机的公钥证书，首次点「开始抓取」时自动生成。
 
 ## 目录结构
 
